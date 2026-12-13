@@ -132,7 +132,8 @@ Workers can run in two ways:
 - **Lean only checks what its library covers.** Find out what the library lacks before sending claims to Lean workers.
 
 ## Honest limits
-- Live runs so far cover hunting, registering conjectures and the prior-art check, on a 194-paper corpus. The steps after the freeze (explorers, prover, referees, Lean) are tested with stub workers only. Start the headless driver with `--max-tasks 2` and read every report.
+- Live runs so far cover hunting, registering conjectures, the prior-art check and the attack, on a 194-paper corpus (about $1 per scout, about $1.7 per attacker). The steps after the freeze (explorers, prover, referees, Lean) are tested with stub workers only. Start the headless driver with `--max-tasks 2` and read every report.
+- In the first live run two workers finished but never exited (a child process held the output pipe open). The driver now stops each worker at its final answer, ends its process group, and falls back to a report file; a regression test covers it.
 - The hunter finds passages that *say* something is open; it cannot tell whether it is still open or worth proving.
 - The method was run **once**, in one field, by one team of tools. Prompt wording was not ablated; savings from tier changes other than in the Lean phase are untested upper bounds.
 - Lean certifies the formal statement only. Faithfulness to the printed statement is checked by models and the lead; this is the weak link and the kit makes it an explicit gate, not a solved problem.

@@ -169,7 +169,7 @@ def amr_attach_proof(path: str, label: str, file: str, author_session: str) -> d
 def amr_submit_report(path: str, label: str, role: str, session: str, verdict: str, checked: list[str] | None = None,
                       not_checked: list[str] | None = None, commands: list[str] | None = None, fatal_defects: list[str] | None = None,
                       method: str = "", notes: str = "") -> dict:
-    """CHECK: record a helper's report. role attacker|explorer|referee_line|referee_reconstruction|global_reader. Referees and attackers must list what
+    """CHECK: record a helper's report. role attacker|explorer|referee_line|referee_reconstruction|global_reader (attacker verdicts: survives|broken|trivial|already-known|proved). Referees and attackers must list what
     they did NOT check; attackers and reconstruction referees must list their own commands; a referee cannot be the prover's session; a rejection names
     the defect. Two accepting referees of the two kinds on the current proof make the claim model-refereed."""
     return _wrap(flow.submit_report, path, label, role, session, verdict, checked, not_checked, commands, fatal_defects, method, notes)

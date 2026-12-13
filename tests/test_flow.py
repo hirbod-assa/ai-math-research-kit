@@ -114,6 +114,13 @@ class F(unittest.TestCase):
         nt = flow.next_tasks(self.d); self.assertEqual(nt["tasks"] + nt["gates"], [])
         self.assertIn("c1", core.summary(self.d)["closed"])
 
+    def test_attacker_proof_routes_to_referees(self):
+        self.conj()
+        flow.record_prior_art(self.d, "c1", "novel", ["bound"], ["bound unimodal"])
+        flow.submit_report(self.d, "c1", "attacker", "A1", "proved", not_checked=["x"], commands=["python a.py"])
+        g = flow.next_tasks(self.d)["gates"][0]["what"]
+        self.assertIn("PROOF", g); self.assertIn("referees", g)
+
     def test_prior_art_needs_web_or_reason(self):
         self.conj()
         with self.assertRaises(core.AmrError): flow.record_prior_art(self.d, "c1", "novel", ["bound"], [])

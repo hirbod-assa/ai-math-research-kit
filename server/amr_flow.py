@@ -274,7 +274,7 @@ def submit_report(path: str, label: str, role: str, session: str, verdict: str, 
     """Record a helper's report (the lead calls this; helpers return their report as a final message)."""
     if role not in ROLES:
         raise AmrError(f"role must be one of {ROLES}")
-    allowed = {"attacker": ("survives", "broken", "trivial", "already-known"), "explorer": ("promising", "dead-end", "solved"),
+    allowed = {"attacker": ("survives", "broken", "trivial", "already-known", "proved"), "explorer": ("promising", "dead-end", "solved"),
                "referee_line": ("accept", "reject", "repair"), "referee_reconstruction": ("accept", "reject", "repair"),
                "global_reader": ("accept", "reject", "repair")}[role]
     if verdict not in allowed:
@@ -310,7 +310,7 @@ def submit_report(path: str, label: str, role: str, session: str, verdict: str, 
 
 # ---------------------------------------------------------------- scheduler
 SCHEMAS = {
-    "attacker": '{"verdict": "survives|broken|trivial|already-known", "checked": [...], "not_checked": [...], "commands": [...], "fatal_defects": [...], "notes": "..."}',
+    "attacker": '{"verdict": "survives|broken|trivial|already-known|proved (you found a proof: it will go to referees)", "checked": [...], "not_checked": [...], "commands": [...], "fatal_defects": [...], "notes": "..."}',
     "explorer": '{"verdict": "promising|dead-end|solved", "method": "...", "checked": [...], "not_checked": [...], "notes": "what it gives on each target, the obstruction, what next"}',
     "prover": '{"proof_file": "path of the written proof inside your folder", "proved": "exact statement as proved", "not_proved": "..." }',
     "referee_line": '{"verdict": "accept|reject|repair", "checked": [...], "not_checked": [...], "fatal_defects": [...], "notes": "..."}',
@@ -362,6 +362,8 @@ def next_tasks(path: str, limit: int = 20, labels: list[str] | None = None) -> d
             T("attacker", "a fresh attacker tries to break it before anyone invests in a proof", juror="the proposer",
               conjectures_file="the statement below"); continue
         att = [r for r in reps if r["role"] == "attacker"]
+        if att and att[-1]["verdict"] == "proved" and not c["frozen"]:
+            gates.append({"label": L, "gate": "owner", "what": "attacker claims a PROOF (unrefereed): freeze if the statement is right, then attach the attacker's argument as the proof (amr_attach_proof) so that two fresh referees check it"}); continue
         if att and att[-1]["verdict"] in ("broken", "trivial", "already-known") and not c["frozen"]:
             gates.append({"label": L, "gate": "owner", "what": f"attacker says {att[-1]['verdict']}: drop, narrow or re-state (owner decides)"}); continue
         if not c["frozen"]:

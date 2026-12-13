@@ -8,7 +8,7 @@ the only writer of the registry and ledger; workers get a brief on stdin and ret
 Costs real tokens (the default worker is `claude -p`, which uses your Claude Code login). Per-task budget caps are in policy.json.
 It never freezes statements, never sets a verdict and never calls a claim FULL: owner and lead gates stay with you.
 """
-import argparse, hashlib, json, os, re, shlex, subprocess, sys, uuid
+import argparse, hashlib, json, os, queue, re, shlex, signal, subprocess, sys, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -27,19 +27,53 @@ def parse_report(text: str):
     return None
 
 
-def run_worker(cmd_tpl, policy, task, project, env):
+def run_worker(cmd_tpl, policy, task, project, env, report_file):
+    """Run one worker in its own process group. With `--output-format stream-json` the worker's final answer arrives as a
+    `result` event; the driver stops reading there and ends the group, so a child process that keeps the pipe open cannot hang the
+    run (seen in the first live pilot). On a time-out the group is ended and the report file the brief asked for is read instead."""
     role = task["role"]
     model = policy["models"].get(role, "opus"); budget = policy["budget_usd"].get(role, 5)
     cmd = shlex.split(cmd_tpl.format(model=model, budget=budget))
-    p = subprocess.run(cmd, input=task["brief"], capture_output=True, text=True, cwd=project, env=env, timeout=policy.get("timeout_s", 3600))
-    out, cost = p.stdout, None
+    brief = task["brief"] + (f"\n\nAlso write exactly the same JSON object to this file before you finish: {report_file}\n"
+                             "Do not leave background processes running when you finish.\n")
     try:
-        j = json.loads(out)
-        if isinstance(j, dict) and "result" in j:
-            out, cost = j["result"], j.get("total_cost_usd")
-    except Exception:
-        pass
-    return {"rc": p.returncode, "text": out, "cost": cost, "err": p.stderr[-400:]}
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=project,
+                             env=env, start_new_session=True)
+    except OSError as e:
+        return {"rc": -1, "text": "", "cost": None, "err": str(e), "how": "not started"}
+    p.stdin.write(brief); p.stdin.close()
+    q = queue.Queue()
+    threading.Thread(target=lambda: [q.put(l) for l in p.stdout] + [q.put(None)], daemon=True).start()
+    deadline = time.time() + policy.get("timeout_s", 3600)
+    raw, result, cost, how = [], None, None, "exited"
+    while True:
+        try:
+            line = q.get(timeout=max(0.1, deadline - time.time()))
+        except queue.Empty:
+            how = "timeout"; break
+        if line is None:
+            break
+        raw.append(line)
+        try:
+            ev = json.loads(line)
+        except Exception:
+            continue
+        if isinstance(ev, dict) and ev.get("type") == "result":
+            result, cost, how = ev.get("result") or "", ev.get("total_cost_usd"), "result event"
+            break
+        if isinstance(ev, dict) and "result" in ev and "type" not in ev:
+            result, cost = ev["result"], ev.get("total_cost_usd")
+    if p.poll() is None:                     # the worker's own process group only (started above)
+        try:
+            os.killpg(p.pid, signal.SIGTERM); p.wait(timeout=10)
+        except Exception:
+            try: os.killpg(p.pid, signal.SIGKILL)
+            except Exception: pass
+    text = result if result is not None else "".join(raw)
+    if not parse_report(text) and Path(report_file).exists():
+        text = "```json\n" + Path(report_file).read_text() + "\n```"; how += " + report file"
+    rc = 0 if (result is not None or how.endswith("report file") or p.returncode == 0) else (p.returncode or -1)
+    return {"rc": rc, "text": text, "cost": cost, "err": (p.stderr.read()[-400:] if p.stderr and how == "exited" else ""), "how": how}
 
 
 def apply(project, task, session, rep, lake_dir):
@@ -94,13 +128,14 @@ def main():
             sessions[id(t)] = s
             bf = Path(project) / "teams" / re.sub(r"[^A-Za-z0-9_.-]", "_", t["label"]) / f"BRIEF-{s}.md"
             bf.parent.mkdir(parents=True, exist_ok=True); bf.write_text(t["brief"])
+        rfile = lambda t: str(Path(project) / "teams" / re.sub(r"[^A-Za-z0-9_.-]", "_", t["label"]) / f"REPORT-{sessions[id(t)]}.json")
         with ThreadPoolExecutor(max_workers=a.parallel) as ex:
-            results = list(ex.map(lambda t: run_worker(cmd_tpl, policy, t, project, env), tasks))
+            results = list(ex.map(lambda t: run_worker(cmd_tpl, policy, t, project, env, rfile(t)), tasks))
         if hashlib.sha256(db.read_bytes()).hexdigest() != before:
             sys.exit("ABORT: a worker modified .amr/claims.json (only the lead writes the registry). Nothing was recorded; inspect the folders.")
         for t, r in zip(tasks, results):          # sequential: this process is the single writer
             s = sessions[id(t)]
-            core.log(project, f"worker {s} ({t['role']} on {t['label']}) rc={r['rc']} cost={r['cost']}", who="driver")
+            core.log(project, f"worker {s} ({t['role']} on {t['label']}) rc={r['rc']} cost={r['cost']} ended by {r['how']}", who="driver")
             rep = parse_report(r["text"]) if r["rc"] == 0 else None
             if rep is None:
                 print(f"   ! {s}: no usable report (rc={r['rc']}) {r['err']}"); continue

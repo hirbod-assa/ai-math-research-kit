@@ -29,6 +29,15 @@ class D(unittest.TestCase):
         self.assertIn("ok prover", r.stdout, r.stdout + r.stderr)
         c = json.loads((Path(self.d) / ".amr/claims.json").read_text())["claims"]["c1"]
         self.assertTrue(core.refereed_ok(c), r.stdout)
+    def test_worker_that_never_exits_does_not_hang(self):
+        import time
+        t0 = time.time()
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_headless.py"), self.d, "--go", "--worker-cmd", f"{sys.executable} {ROOT/'tests'/'stub_hang.py'}"],
+                           capture_output=True, text=True, timeout=60)
+        self.assertLess(time.time() - t0, 30, r.stdout + r.stderr)
+        self.assertIn("ok literature_scout", r.stdout, r.stdout + r.stderr)
+        self.assertIn("ended by result event", (Path(self.d) / ".amr/ledger.md").read_text())
+
     def test_tamper_aborts(self):
         r = self.run_driver("--go", tamper=True); self.assertNotEqual(r.returncode, 0); self.assertIn("ABORT", r.stderr + r.stdout)
 if __name__ == "__main__":
