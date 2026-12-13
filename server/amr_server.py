@@ -55,6 +55,12 @@ def amr_set_status(path: str, label: str, kind: str, value: str, evidence: str =
     return _wrap(core.set_status, path, label, kind, value, evidence, statement_compared, rebuilt_by_lead, imported_from)
 
 @mcp.tool()
+def amr_close_claim(path: str, label: str, reason: str, approved_by: str, attribution: str = "") -> dict:
+    """Owner decision: close a claim (known in the literature, dropped after attack, out of scope). Kept with its reason, skipped by the
+    scheduler, never credited. attribution: where it is already known."""
+    return _wrap(core.close_claim, path, label, reason, approved_by, attribution)
+
+@mcp.tool()
 def amr_log(path: str, entry: str, who: str = "lead") -> str:
     """Append a line to the ledger (the lead is the only writer; helpers return reports as final messages)."""
     return _wrap(core.log, path, entry, who)

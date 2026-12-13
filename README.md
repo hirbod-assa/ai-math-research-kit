@@ -7,7 +7,7 @@ It was distilled from one complete case study (a mathematical-decision-theory pr
 | Part | What it is |
 |---|---|
 | `skills/ai-math-research/` | The skill: `SKILL.md` (entry), `references/` (pipeline, roles and juries, 13 standing rules, Lean certification, cost and tiers, errors and corrections, prompting and skills, paper writing), `templates/briefs/` (12 role briefs), `templates/paper/` (compilable LaTeX skeleton with the two opening statements). |
-| `server/` | An MCP server `amr` (25 tools) that **enforces the rules** instead of only describing them. |
+| `server/` | An MCP server `amr` (26 tools) that **enforces the rules** instead of only describing them. |
 | `scripts/` | `run_headless.py` (runs the scheduler's tasks as separate `claude -p` worker sessions; dry run by default; policy and budget caps in `policy.json`), `usage_scan.py` (tokens, sessions and cost per role and tier from Claude Code transcripts), `leanrun.sh` (Lean with a hard memory cap and a time limit). |
 | `examples/demo-project/` | A toy end-to-end run with no model calls. |
 | `tests/` | Rule-enforcement tests and an MCP end-to-end test. |

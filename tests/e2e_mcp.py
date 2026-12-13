@@ -14,7 +14,7 @@ async def main():
             await s.initialize()
             tools = sorted(t.name for t in (await s.list_tools()).tools)
             print("tools:", tools)
-            assert len(tools) == 25, tools
+            assert len(tools) == 26, tools
             call = lambda n, a: s.call_tool(n, a)
             def txt(res): return res.content[0].text
             print(txt(await call("amr_init", {"path": d, "title": "demo", "field": "toy"}))[:80])

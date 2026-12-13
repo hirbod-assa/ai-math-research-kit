@@ -157,6 +157,20 @@ def change_statement(path: str, label: str, new_statement: str, owner_approved: 
     return {"label": label, "versions": len(c["versions"]), "verdict_cleared": True}
 
 
+def close_claim(path: str, label: str, reason: str, approved_by: str, attribution: str = "") -> dict:
+    """Owner decision: stop working on a claim (known in the literature, dropped after attack, out of scope). Kept in the registry with the
+    reason; the scheduler skips it; it is never credited. attribution: where the result is already known, if that is the reason."""
+    if not approved_by.strip() or not reason.strip():
+        raise AmrError("closing a claim is an owner decision: give reason and approved_by")
+    db = _load(path)
+    c = _claim(db, label)
+    c["closed"] = {"ts": _now(), "reason": reason.strip(), "by": approved_by.strip(), "attribution": attribution.strip()}
+    c["history"].append({"ts": _now(), "event": "closed", "by": approved_by, "reason": reason})
+    _save(path, db)
+    log(path, f"{label} CLOSED by {approved_by}: {reason}" + (f" (known: {attribution})" if attribution else ""))
+    return {"label": label, "closed": True}
+
+
 def _claim(db: dict, label: str) -> dict:
     if label not in db["claims"]:
         raise AmrError(f"unknown claim {label}")
@@ -231,7 +245,8 @@ def summary(path: str) -> dict:
         "by_kind": count("kind"), "by_status": count("status"), "by_verdict": count("verdict"),
         "by_channel": {CHANNELS[k]: sum(1 for c in cs if c["channel"] == k) for k in CHANNELS},
         "frozen": sum(1 for c in cs if c["frozen"]),
-        "unfrozen": [c["label"] for c in cs if not c["frozen"]][:50],
+        "unfrozen": [c["label"] for c in cs if not c["frozen"] and not c.get("closed")][:50],
+        "closed": {c["label"]: c["closed"]["reason"] for c in cs if c.get("closed")},
         "no_verdict_yet": [c["label"] for c in cs if c["verdict"] is None][:50],
         "beyond_full": [c["label"] for c in cs if c["verdict"] in ("PARTIAL", "SPECIALISED", "CONDITIONAL", "NOT-DONE", "REFUTED")][:50],
     }

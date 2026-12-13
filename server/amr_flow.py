@@ -340,7 +340,7 @@ def next_tasks(path: str, limit: int = 20, labels: list[str] | None = None) -> d
     root = _root(path)
     tasks, gates = [], []
     for c in db["claims"].values():
-        if labels and c["label"] not in labels or c["kind"] in ("open",) or c["verdict"] in ("FULL", "FULL-stronger"):
+        if labels and c["label"] not in labels or c["kind"] in ("open",) or c["verdict"] in ("FULL", "FULL-stronger") or c.get("closed"):
             continue
         L = c["label"]
         folder = str(root / "teams" / re.sub(r"[^A-Za-z0-9_.-]", "_", L))
@@ -357,7 +357,7 @@ def next_tasks(path: str, limit: int = 20, labels: list[str] | None = None) -> d
         if c["kind"] == "conjecture" and pa is None:
             T("literature_scout", "prior-art check before the conjecture is recorded as new (rule 5)"); continue
         if pa and pa["conclusion"] == "known":
-            gates.append({"label": L, "gate": "owner", "what": "prior art says KNOWN: attribute it, do not credit; close the claim"}); continue
+            gates.append({"label": L, "gate": "owner", "what": "prior art says KNOWN: attribute it, do not credit; close the claim (amr_close_claim)"}); continue
         if c["kind"] == "conjecture" and not any(r["role"] == "attacker" for r in reps):
             T("attacker", "a fresh attacker tries to break it before anyone invests in a proof", juror="the proposer",
               conjectures_file="the statement below"); continue

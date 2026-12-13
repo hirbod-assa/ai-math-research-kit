@@ -109,6 +109,10 @@ class F(unittest.TestCase):
         flow.record_prior_art(self.d, "c1", "known", ["unimodal marginals bound"], [], web_unavailable_reason="offline test")
         with self.assertRaises(core.AmrError): core.freeze(self.d, "c1", "owner")
         self.assertEqual(flow.next_tasks(self.d)["gates"][0]["gate"], "owner")
+        with self.assertRaises(core.AmrError): core.close_claim(self.d, "c1", "known", "")
+        core.close_claim(self.d, "c1", "known in the literature", "owner", attribution="corpus file 2020_paper_one")
+        nt = flow.next_tasks(self.d); self.assertEqual(nt["tasks"] + nt["gates"], [])
+        self.assertIn("c1", core.summary(self.d)["closed"])
 
     def test_prior_art_needs_web_or_reason(self):
         self.conj()
