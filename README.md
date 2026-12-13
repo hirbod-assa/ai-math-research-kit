@@ -2,7 +2,7 @@
 
 A Claude Code **plugin** that packages a method for AI-assisted mathematical research: one human owner, one lead agent and many role-specific helpers read a corpus, formulate and hunt conjectures, prove or refute them, certify every claim in Lean 4, measure cost against accuracy, and write a methods paper with honest credit and AI-use statements.
 
-It was distilled from one complete case study (a mathematical-decision-theory project: 225 claims, 186 certified in Lean, about eleven days, about \$3.1k list-price-equivalent compute). The case-study paper and its data: https://github.com/hirbod-assa/ai-math-decision-theory-paper (private). The kit contains the **method**, not the case study's mathematics.
+It was distilled from one complete case study (a mathematical-decision-theory project: 225 claims, 186 certified in Lean, about eleven days, about \$3.1k list-price-equivalent compute). The kit contains the **method**, not the case study's mathematics.
 
 | Part | What it is |
 |---|---|
@@ -19,7 +19,7 @@ It was distilled from one complete case study (a mathematical-decision-theory pr
 /plugin marketplace add hirbod-assa/ai-math-research-kit
 /plugin install ai-math-research@ai-math-research-kit
 ```
-(The repository is private; Claude Code uses your own git credentials.) The MCP server starts on demand through `server/run.sh`, which creates a private virtualenv with the `mcp` package (`mcp>=1.2,<2`) on first use. Needs `python3` (3.10+).
+The MCP server starts on demand through `server/run.sh`, which creates a private virtualenv with the `mcp` package (`mcp>=1.2,<2`) on first use. Needs `python3` (3.10+).
 
 **Skill only:** copy `skills/ai-math-research/` to `~/.claude/skills/`.
 **MCP server only (any MCP client):** `claude mcp add amr -- bash /path/to/ai-math-research-kit/server/run.sh`.
