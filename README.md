@@ -7,8 +7,8 @@ It was distilled from one complete case study (a mathematical-decision-theory pr
 | Part | What it is |
 |---|---|
 | `skills/ai-math-research/` | The skill: `SKILL.md` (entry), `references/` (pipeline, roles and juries, 13 standing rules, Lean certification, cost and tiers, errors and corrections, prompting and skills, paper writing), `templates/briefs/` (12 role briefs), `templates/paper/` (compilable LaTeX skeleton with the two opening statements). |
-| `server/` | An MCP server `amr` (14 tools) that **enforces the rules** instead of only describing them. |
-| `scripts/` | `usage_scan.py` (tokens, sessions and cost per role and tier from Claude Code transcripts), `leanrun.sh` (Lean with a hard memory cap and a time limit). |
+| `server/` | An MCP server `amr` (25 tools) that **enforces the rules** instead of only describing them. |
+| `scripts/` | `run_headless.py` (runs the scheduler's tasks as separate `claude -p` worker sessions; dry run by default; policy and budget caps in `policy.json`), `usage_scan.py` (tokens, sessions and cost per role and tier from Claude Code transcripts), `leanrun.sh` (Lean with a hard memory cap and a time limit). |
 | `examples/demo-project/` | A toy end-to-end run with no model calls. |
 | `tests/` | Rule-enforcement tests and an MCP end-to-end test. |
 
@@ -36,6 +36,12 @@ For the Lean layer you also need Lean 4 + Mathlib (`elan`, `lake`) and, for the 
 | `amr_log`, `amr_summary` | Ledger (lead only) and tallies by kind, status, verdict, channel. |
 | `amr_brief`, `amr_rules` | Render the brief for a role (juror, hard-conjecture ticket, attacker, explorer, literature scout, prover, counterexample hunter, two referees, global reader, writer, Lean worker) with the 13 rules appended. |
 | `amr_cost`, `amr_try_cheap_first` | List-price-equivalent cost by role/tier/component (edit `server/prices.json`); the cheap-first escalation rule. |
+| `amr_corpus_add`, `amr_corpus_search`, `amr_verify_citation` | Index open-access papers (PDF/text, untrusted data); full-text search with `file:line` anchors; **refuse any quotation that is not at the cited place**. |
+| `amr_hunt`, `amr_candidates`, `amr_candidate_decide` | **Hunt** the corpus for passages where the literature states a question as open (clustered, reference lists skipped); keep a decision trail. |
+| `amr_propose_conjecture` | **Conjecture** with the hard-and-meaningful contract: verified sources, obstruction, partial result, falsification attempts, at least two "meaningful" criteria, difficulty hard/very hard; channel H must quote the source saying it is open. |
+| `amr_record_prior_art` | The server runs the corpus queries itself and stores the hits; web hits come from the host. Needed before freezing; "known" stops the claim. |
+| `amr_attach_proof`, `amr_submit_report` | **Prove and check**: proof hash; attacker/referee/explorer reports that must list what was not checked, own commands, a named defect on rejection; referees cannot be the prover's session; a changed proof makes old reports stale. Two accepting referees of the two kinds give *model-refereed*. |
+| `amr_next_tasks` | The **scheduler**: from each claim's state, the next worker tasks with ready briefs and report formats, and the gates that need the owner or the lead. |
 | `amr_paper_boxes`, `amr_anonymity_scan` | Render the results appendix as uniform boxes; find source-author names outside the reference list. |
 
 ## Quick start
@@ -47,6 +53,8 @@ python3 -m unittest discover -s tests -v                     # add AMR_TEST_LAKE
 Then, in Claude Code, ask for a project in your field: the skill tells the lead (you or an agent) the eight phases, which brief to render for each helper, and which gates are owner decisions.
 
 ## Honest limits
+- The conjecture / hunt / prove / check loop is tested with stub workers and on the structure of a real corpus (194 papers indexed in seconds, hundreds of open-problem passages found); it has **not** been run end to end with live models in this kit. Start the headless driver with `--max-tasks 2` and read every report.
+- The hunter finds passages that *say* something is open; it cannot tell whether it is still open or worth proving.
 - The method was run **once**, in one field, by one team of tools. Prompt wording was not ablated; savings from tier changes other than in the Lean phase are untested upper bounds.
 - Lean certifies the formal statement only. Faithfulness to the printed statement is checked by models and the lead; this is the weak link and the kit makes it an explicit gate, not a solved problem.
 - Prices in `server/prices.json` are a dated list-price table; update them. Costs are list-price equivalents, not what any plan charged.

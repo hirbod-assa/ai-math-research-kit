@@ -14,7 +14,7 @@ async def main():
             await s.initialize()
             tools = sorted(t.name for t in (await s.list_tools()).tools)
             print("tools:", tools)
-            assert len(tools) == 14, tools
+            assert len(tools) == 25, tools
             call = lambda n, a: s.call_tool(n, a)
             def txt(res): return res.content[0].text
             print(txt(await call("amr_init", {"path": d, "title": "demo", "field": "toy"}))[:80])
@@ -25,6 +25,11 @@ async def main():
             print(txt(await call("amr_try_cheap_first", {"p_success": 0.05, "cost_cheap": 0.12, "cost_strong": 7.4}))[:120])
             print(txt(await call("amr_brief", {"role": "prover", "params": {"problem": "P1", "target": "T1", "statement": "x", "folder": "teams/P1"}}))[:60])
             print(json.loads(txt(await call("amr_summary", {"path": d})))["claims"], "claim(s)")
+            nt = json.loads(txt(await call("amr_next_tasks", {"path": d})))
+            assert "tasks" in nt and "gates" in nt, nt
+            bad = json.loads(txt(await call("amr_hunt", {"path": d})))
+            assert "error" in bad and "empty corpus" in bad["error"], bad
+            print("new tools reachable; empty-corpus refusal ok")
     shutil.rmtree(d, ignore_errors=True)
     print("MCP OK")
 

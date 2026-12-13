@@ -1,8 +1,16 @@
 {
   "name": "ai-math-research",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Method, skill, briefs and MCP tools for AI-assisted mathematical research with agents, juries and Lean 4 certification, and for writing the methods paper.",
-  "author": { "name": "hirbod-assa" },
+  "author": {
+    "name": "hirbod-assa"
+  },
   "license": "MIT",
-  "keywords": ["mathematics", "lean4", "agents", "research-method", "formal-verification"]
+  "keywords": [
+    "mathematics",
+    "lean4",
+    "agents",
+    "research-method",
+    "formal-verification"
+  ]
 }

@@ -17,7 +17,7 @@ KIT = Path(__file__).resolve().parent.parent
 SKILL = KIT / "skills" / "ai-math-research"
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 FORBIDDEN = ("sorry", "admit", "native_decide", "axiom", "opaque", "unsafe")
-KINDS = ("theorem", "proposition", "lemma", "corollary", "example", "remark", "open")
+KINDS = ("theorem", "proposition", "lemma", "corollary", "example", "remark", "open", "conjecture")
 CHANNELS = {"H": "hunted (stated in the literature)", "F": "formulated by the project", "O": "supplied by the owner"}
 STATUSES = ("model-refereed", "claimed-unrefereed", "conditional", "Lean-checked", "open")
 VERDICTS = ("FULL", "FULL-stronger", "PARTIAL", "SPECIALISED", "CONDITIONAL", "NOT-DONE", "REFUTED",
@@ -112,12 +112,18 @@ def add_claim(path: str, label: str, kind: str, statement: str, channel: str, ti
     return {"label": label, "channel": CHANNELS[channel]}
 
 
-def freeze(path: str, label: str, approved_by: str) -> dict:
-    """Freeze the exact statement. Needs the name of whoever approved it (the owner)."""
+def freeze(path: str, label: str, approved_by: str, waive_prior_art_reason: str = "") -> dict:
+    """Freeze the exact statement. Needs the name of whoever approved it (the owner) and a recorded prior-art check
+    (rule 5: literature check before recording), unless a reason for waiving it is given (for example an imported claim)."""
     if not approved_by.strip():
         raise AmrError("freeze needs approved_by (the owner approves every frozen statement)")
     db = _load(path)
     c = _claim(db, label)
+    pa = c.get("prior_art")
+    if pa and pa["conclusion"] == "known":
+        raise AmrError("prior art says this is KNOWN: attribute it, do not freeze it as ours")
+    if pa is None and not waive_prior_art_reason.strip():
+        raise AmrError("no prior-art check recorded (amr_record_prior_art); or give waive_prior_art_reason")
     c["frozen"] = True
     c["frozen_hash"] = _hash(c["statement"])
     c["history"].append({"ts": _now(), "event": "frozen", "by": approved_by, "hash": c["frozen_hash"]})
@@ -157,8 +163,22 @@ def _claim(db: dict, label: str) -> dict:
     return db["claims"][label]
 
 
+def refereed_ok(c: dict) -> bool:
+    """A proof is model-refereed iff, for its CURRENT version, a line-by-line referee and an independent-reconstruction referee
+    (different sessions, both different from the prover) accepted it and nobody rejected it."""
+    pr = c.get("proof")
+    if not pr:
+        return False
+    fresh = [r for r in c.get("reports", []) if r.get("proof_sha") == pr["sha256"] and r["role"] in ("referee_line", "referee_reconstruction")]
+    if any(r["verdict"] == "reject" for r in fresh):
+        return False
+    ok = lambda role: [r for r in fresh if r["role"] == role and r["verdict"] == "accept"]
+    a, b = ok("referee_line"), ok("referee_reconstruction")
+    return bool(a and b and {r["session"] for r in a + b} .isdisjoint({pr["author"]}) and a[0]["session"] != b[0]["session"])
+
+
 def set_status(path: str, label: str, kind: str, value: str, evidence: str = "", statement_compared: bool = False,
-               rebuilt_by_lead: bool = False) -> dict:
+               rebuilt_by_lead: bool = False, imported_from: str = "") -> dict:
     """Set the pre-formal status (kind='status') or the formal verdict (kind='verdict')."""
     db = _load(path)
     c = _claim(db, label)
@@ -167,6 +187,9 @@ def set_status(path: str, label: str, kind: str, value: str, evidence: str = "",
     if kind == "status":
         if value not in STATUSES:
             raise AmrError(f"status must be one of {STATUSES}")
+        if value == "model-refereed" and not refereed_ok(c) and not imported_from.strip():
+            raise AmrError("model-refereed needs, for the current proof, accepted line-by-line and independent-reconstruction referee reports "
+                           "from two different sessions, neither the prover (amr_submit_report); or imported_from naming the earlier record")
         if value == "Lean-checked" and not (c["lean"] and c["lean"].get("ok")):
             raise AmrError("Lean-checked needs a passed amr_lean_audit for this claim")
         c["status"] = value

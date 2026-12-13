@@ -29,7 +29,7 @@ class T(unittest.TestCase):
             core.add_claim(self.d, "x", "lemma", "s", "Z")
 
     def test_frozen_statement_needs_owner(self):
-        core.freeze(self.d, "a:t1", "owner")
+        core.freeze(self.d, "a:t1", "owner", waive_prior_art_reason="toy")
         with self.assertRaises(core.AmrError):
             core.change_statement(self.d, "a:t1", "1+1=3")
         with self.assertRaises(core.AmrError):
@@ -46,19 +46,19 @@ class T(unittest.TestCase):
         self.assertFalse(r["ok"])
 
     def test_full_refused_without_audit(self):
-        core.freeze(self.d, "a:t1", "owner")
+        core.freeze(self.d, "a:t1", "owner", waive_prior_art_reason="toy")
         with self.assertRaises(core.AmrError):
             core.set_status(self.d, "a:t1", "verdict", "FULL", rebuilt_by_lead=True, statement_compared=True)
 
     def test_static_only_never_reaches_full(self):
-        core.freeze(self.d, "a:t1", "owner")
+        core.freeze(self.d, "a:t1", "owner", waive_prior_art_reason="toy")
         core.lean_audit(self.d, "a:t1", self.lean("t1.lean", GOOD))            # compile=False: ok stays False
         with self.assertRaises(core.AmrError):
             core.set_status(self.d, "a:t1", "verdict", "FULL", rebuilt_by_lead=True, statement_compared=True)
 
     @unittest.skipUnless(LAKE, "set AMR_TEST_LAKE_DIR to a Lean project to run compile tests")
     def test_full_path_with_compile(self):
-        core.freeze(self.d, "a:t1", "owner")
+        core.freeze(self.d, "a:t1", "owner", waive_prior_art_reason="toy")
         r = core.lean_audit(self.d, "a:t1", self.lean("t1.lean", GOOD), theorems=["t1"], compile=True, lake_dir=LAKE)
         self.assertTrue(r["ok"], r)
         with self.assertRaises(core.AmrError):

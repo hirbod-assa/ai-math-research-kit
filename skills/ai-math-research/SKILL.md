@@ -37,10 +37,12 @@ Briefs for all roles: `templates/briefs/` (render with the MCP tool `amr_brief`)
 9. **A refutation is a claim too.** Compare the flagged statement with the printed one before recording REFUTED (most bulk "refuted" flags were not defects).
 10. **Find out what the formal library lacks before assigning workers.** A missing theorem costs more than the claim that needs it; a hypothesis named after a theorem must be that theorem.
 
-## Tools shipped with this skill (MCP server `amr`)
-`amr_init`, `amr_add_claim`, `amr_freeze`, `amr_change_statement`, `amr_set_status`, `amr_log`, `amr_summary`, `amr_lean_audit`, `amr_brief`, `amr_rules`, `amr_cost`, `amr_try_cheap_first`, `amr_paper_boxes`, `amr_anonymity_scan`. They encode the rules as checks (for example `FULL` is refused without a passed Lean audit and a recorded statement comparison; a frozen statement cannot be edited without owner approval). Setup: `README.md`.
+## Tools shipped with this skill (MCP server `amr`, 25 tools)
+Registry and rules: `amr_init`, `amr_add_claim`, `amr_freeze`, `amr_change_statement`, `amr_set_status`, `amr_log`, `amr_summary`, `amr_lean_audit`, `amr_brief`, `amr_rules`, `amr_cost`, `amr_try_cheap_first`, `amr_paper_boxes`, `amr_anonymity_scan`.
+Corpus, hunt, conjecture, prove, check: `amr_corpus_add`, `amr_corpus_search`, `amr_verify_citation`, `amr_hunt`, `amr_candidates`, `amr_candidate_decide`, `amr_propose_conjecture`, `amr_record_prior_art`, `amr_attach_proof`, `amr_submit_report`, `amr_next_tasks` (+ `scripts/run_headless.py`, see `references/automation.md`). They encode the rules as checks (for example `FULL` is refused without a passed Lean audit and a recorded statement comparison; a frozen statement cannot be edited without owner approval). Setup: `README.md`.
 
 ## How to start a new project
+0. To *run* the loop (hunt the corpus, conjecture, prove, referee, formalise) read `references/automation.md` first: the server holds the facts and the next-task logic; models do the thinking; gates stay with the owner and the lead.
 1. `amr_init(path, title, field)`; read `references/pipeline.md`.
 2. Fix the credit and AI-use statements (`references/paper-writing.md`) before any result exists.
 3. Load or write theme skills for the corpus (structure in `references/pipeline.md`, "Theme skills").

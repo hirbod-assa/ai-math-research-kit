@@ -13,7 +13,7 @@ core.init(d, "Demo study", "elementary arithmetic")
 core.add_claim(d, "arith:add", "theorem", r"For all natural numbers $a,b$: $a+b=b+a$.", "F", title="Commutativity of addition", area="Arithmetic",
                context="The most basic law of addition.", why="A smoke test of the pipeline.")
 core.add_claim(d, "arith:open", "open", "Is every even number >2 a sum of two primes?", "H", title="A stated open question", area="Arithmetic")
-core.freeze(d, "arith:add", "owner")
+core.freeze(d, "arith:add", "owner", waive_prior_art_reason="toy example")
 
 lean = Path(d) / "lean" / "arith_add.lean"
 lean.parent.mkdir(exist_ok=True)

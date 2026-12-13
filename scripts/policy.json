@@ -1,0 +1,9 @@
+{
+  "note": "role -> model alias passed to `claude --model`, and a per-task budget cap in USD. Cheap-first applies to Lean only (observed); the other roles start on the large tier because no cheaper tier was ever compared. Edit freely; run a paired pilot before lowering a judging role.",
+  "models": {"literature_scout": "opus", "attacker": "opus", "explorer": "opus", "prover": "opus",
+             "referee_line": "opus", "referee_reconstruction": "opus", "global_reader": "opus", "lean_worker": "haiku"},
+  "budget_usd": {"literature_scout": 3, "attacker": 5, "explorer": 5, "prover": 10, "referee_line": 5,
+                 "referee_reconstruction": 6, "global_reader": 4, "lean_worker": 2},
+  "worker_cmd": "claude -p --model {model} --permission-mode acceptEdits --max-budget-usd {budget} --output-format json --allowedTools Read,Grep,Glob,Write,Edit,WebSearch,WebFetch,Bash --disallowedTools Agent",
+  "timeout_s": 3600
+}
