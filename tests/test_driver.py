@@ -38,6 +38,14 @@ class D(unittest.TestCase):
         self.assertIn("ok literature_scout", r.stdout, r.stdout + r.stderr)
         self.assertIn("ended by result event", (Path(self.d) / ".amr/ledger.md").read_text())
 
+    def test_force_role_needs_frozen_and_runs(self):
+        r = self.run_driver("--go", "--force-role", "prover", "--labels", "c1")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("freeze", r.stderr + r.stdout)
+        flow.record_prior_art(self.d, "c1", "novel", ["bound"], ["bound"]); core.freeze(self.d, "c1", "owner")
+        r = self.run_driver("--go", "--force-role", "prover", "--labels", "c1")
+        self.assertIn("ok prover", r.stdout, r.stdout + r.stderr)
+        self.assertIn("lead override", (Path(self.d) / ".amr/ledger.md").read_text())
+
     def test_tamper_aborts(self):
         r = self.run_driver("--go", tamper=True); self.assertNotEqual(r.returncode, 0); self.assertIn("ABORT", r.stderr + r.stdout)
 if __name__ == "__main__":

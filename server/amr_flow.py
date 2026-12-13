@@ -334,6 +334,32 @@ def _claim_block(c: dict) -> str:
             + (f"Proof file: {c['proof']['file']}\n" if c.get("proof") else ""))
 
 
+def _base(db: dict, root: Path, c: dict) -> dict:
+    L = c["label"]
+    folder = str(root / "teams" / re.sub(r"[^A-Za-z0-9_.-]", "_", L))
+    return dict(project=db["title"], field=db["field"], problem=L, target=L, statement=c["statement"], folder=folder,
+                corpus_dir=str(root / "corpus" / "text"), targets_file=f"{folder}/TARGETS.md", document=(c.get("proof") or {}).get("file", ""),
+                statement_generic=c["statement"], inputs=folder, runner="scripts/leanrun.sh", key=L, inventory="(see registry)",
+                claims_dir=str(root), proofs_dir=str(root), prior_lean="lean/")
+
+
+def task_for(path: str, label: str, role: str, why: str, extra_text: str = "") -> dict:
+    """A task for one claim and role OUTSIDE the scheduler's order (a lead decision, e.g. a prover working from an attacker's sketch,
+    skipping the explorers). The caller logs why; the rules for recording the report are the same."""
+    if role not in SCHEMAS:
+        raise AmrError(f"role must be one of {sorted(SCHEMAS)}")
+    db = _load(path)
+    c = _claim(db, label)
+    if c.get("closed"):
+        raise AmrError(f"{label} is closed")
+    if role in ("prover", "explorer", "referee_line", "referee_reconstruction", "lean_worker") and not c["frozen"]:
+        raise AmrError("freeze the statement first: provers and referees work on frozen targets only")
+    b = core.brief(role, **_base(db, _root(path), c)) + _claim_block(c)
+    if extra_text.strip():
+        b += "\n## Lead's note for this task\n" + extra_text.strip() + "\n"
+    return {"label": label, "role": role, "why": why, "brief": b + report_suffix(role)}
+
+
 def next_tasks(path: str, limit: int = 20, labels: list[str] | None = None) -> dict:
     """From the state of each claim: what must happen next, as a worker task with its brief, or as a gate for the owner / lead."""
     db = _load(path)
@@ -343,11 +369,7 @@ def next_tasks(path: str, limit: int = 20, labels: list[str] | None = None) -> d
         if labels and c["label"] not in labels or c["kind"] in ("open",) or c["verdict"] in ("FULL", "FULL-stronger") or c.get("closed"):
             continue
         L = c["label"]
-        folder = str(root / "teams" / re.sub(r"[^A-Za-z0-9_.-]", "_", L))
-        base = dict(project=db["title"], field=db["field"], problem=L, target=L, statement=c["statement"], folder=folder,
-                    corpus_dir=str(root / "corpus" / "text"), targets_file=f"{folder}/TARGETS.md", document=(c.get("proof") or {}).get("file", ""),
-                    statement_generic=c["statement"], inputs=folder, runner="scripts/leanrun.sh", key=L, inventory="(see registry)",
-                    claims_dir=str(root), proofs_dir=str(root), prior_lean="lean/")
+        base = _base(db, root, c)
         def T(role, why, **extra):
             b = core.brief({"explorer": "explorer", "prover": "prover", "referee_line": "referee_line", "referee_reconstruction": "referee_reconstruction",
                             "attacker": "attacker", "literature_scout": "literature_scout", "lean_worker": "lean_worker", "global_reader": "global_reader"}[role],

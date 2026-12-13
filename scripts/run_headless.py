@@ -102,6 +102,8 @@ def main():
     ap.add_argument("--roles", default="", help="only these roles (comma-separated)"); ap.add_argument("--labels", default="")
     ap.add_argument("--policy", default=str(HERE / "policy.json")); ap.add_argument("--worker-cmd", default="", help="override the worker command template ({model},{budget})")
     ap.add_argument("--lake-dir", default="", help="Lean project dir: lean_worker reports are audited with a capped compile")
+    ap.add_argument("--force-role", default="", help="lead override: run this role on --labels now, outside the scheduler's order (logged)")
+    ap.add_argument("--note-file", default="", help="with --force-role: a file whose text is appended to the brief as the lead's note")
     a = ap.parse_args()
     project = str(Path(a.project).expanduser().resolve())
     policy = json.loads(Path(a.policy).read_text())
@@ -110,13 +112,24 @@ def main():
     env = dict(os.environ, LAKE_DIR=a.lake_dir) if a.lake_dir else dict(os.environ)
     db = Path(project) / ".amr" / "claims.json"
     for rnd in range(1, a.rounds + 1):
-        plan = flow.next_tasks(project, 200, labels or None)
-        tasks = [t for t in plan["tasks"] if not roles or t["role"] in roles][: a.max_tasks]
+        if a.force_role:
+            if not labels:
+                sys.exit("--force-role needs --labels")
+            note = Path(a.note_file).read_text() if a.note_file else ""
+            tasks = [flow.task_for(project, L, a.force_role, "lead override of the scheduler order", note) for L in labels][: a.max_tasks]
+            plan = {"tasks": tasks, "n_tasks": len(tasks), "gates": []}
+            if a.go:
+                core.log(project, f"lead override: {a.force_role} on {', '.join(labels)} outside the scheduler order", who="driver")
+        else:
+            plan = flow.next_tasks(project, 200, labels or None)
+            tasks = [t for t in plan["tasks"] if not roles or t["role"] in roles][: a.max_tasks]
         print(f"\n== round {rnd}: {len(tasks)} task(s) of {plan['n_tasks']}; {len(plan['gates'])} gate(s) for you")
         for g in plan["gates"]:
             print(f"   GATE [{g['gate']}] {g['label']}: {g['what']}")
         for t in tasks:
             print(f"   TASK {t['label']:20s} {t['role']:24s} model={policy['models'].get(t['role'],'opus'):7s} budget<=${policy['budget_usd'].get(t['role'],5)}  {t['why']}")
+        if a.force_role and rnd > 1:
+            break
         if not tasks or not a.go:
             if not a.go:
                 print("\nDRY RUN: nothing launched. Add --go to run these workers (spends tokens on your Claude login).")
