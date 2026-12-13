@@ -44,6 +44,13 @@ class F(unittest.TestCase):
         self.assertFalse(flow.verify_citation(self.d, "2020_paper_one", 5, "The bound holds for every marginal whatsoever without exception")["ok"])
         self.assertFalse(flow.verify_citation(self.d, "2020_paper_one", 5, "short")["ok"])
 
+    def test_line_numbers_agree_with_grep(self):
+        (Path(self.src) / "2022_formfeed.txt").write_text("title line of the paper with enough characters\n\fsecond page line one\nIt remains open whether the quick brown fox converges.\n" + "x" * 300)
+        flow.corpus_add(self.d, self.src)
+        n = [i for i, l in enumerate((Path(self.d) / "corpus/text/2022_formfeed.txt").read_text().split("\n"), 1) if "quick brown fox" in l][0]
+        self.assertEqual(n, 3)
+        self.assertTrue(flow.verify_citation(self.d, "2022_formfeed", n, "It remains open whether the quick brown fox converges")["ok"])
+
     def test_hunt_finds_open_problems_and_skips_references(self):
         r = flow.hunt(self.d)
         docs = {(c["doc"]) for c in r["candidates"]}

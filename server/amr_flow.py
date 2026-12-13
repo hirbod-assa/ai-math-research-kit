@@ -27,6 +27,11 @@ ROLES = ("attacker", "referee_line", "referee_reconstruction", "global_reader", 
 EXPLORER_METHODS = ["discrete mechanism or small cases", "reformulation", "direct construction", "literature", "falsification"]
 
 
+def _lines(text: str) -> list:
+    """Split on newline only (not on form feed or other separators) so that line numbers agree with grep -n and sed -n."""
+    return text.replace("\r\n", "\n").split("\n")
+
+
 def _norm(s: str) -> str:
     s = s.lower().replace("-\n", "")
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
@@ -68,7 +73,7 @@ def corpus_add(path: str, source: str, chunk: int = 6, stride: int = 3) -> dict:
         if len(txt.strip()) < 200:
             continue
         (tdir / f"{did}.txt").write_text(txt)
-        lines = txt.splitlines()
+        lines = _lines(txt)
         title = next((l.strip() for l in lines[:40] if len(l.strip()) >= 15), did)[:140]
         ym = re.search(r"(19|20)\d\d", f.stem)
         con.execute("delete from docs where id=?", (did,)); con.execute("delete from chunks where doc=?", (did,))
@@ -114,7 +119,7 @@ def verify_citation(path: str, file: str, line: int, quote: str) -> dict:
     q = _norm(quote)
     if len(q) < 25:
         return {"ok": False, "why": "quote shorter than 25 characters"}
-    lines = f.read_text(errors="replace").splitlines()
+    lines = _lines(f.read_text(errors="replace"))
     win = _norm("\n".join(lines[max(0, line - 3): line + 8]))
     return {"ok": q in win, "why": "" if q in win else f"quote not found near {file}:{line}"}
 
@@ -143,7 +148,7 @@ def hunt(path: str, max_new: int = 40, min_score: int = 3, doc: str = "") -> dic
     for f in sorted(tdir.glob("*.txt")):
         if doc and f.stem != doc:
             continue
-        lines = f.read_text(errors="replace").splitlines()
+        lines = _lines(f.read_text(errors="replace"))
         refs_from = next((i for i, l in enumerate(lines) if re.fullmatch(r"\s*(references|bibliography)\s*", l, re.I)), len(lines))
         raw = []
         for i in range(min(refs_from, len(lines))):
@@ -310,7 +315,7 @@ SCHEMAS = {
     "prover": '{"proof_file": "path of the written proof inside your folder", "proved": "exact statement as proved", "not_proved": "..." }',
     "referee_line": '{"verdict": "accept|reject|repair", "checked": [...], "not_checked": [...], "fatal_defects": [...], "notes": "..."}',
     "referee_reconstruction": '{"verdict": "accept|reject|repair", "checked": [...], "not_checked": [...], "commands": [...], "fatal_defects": [...], "notes": "..."}',
-    "literature_scout": '{"conclusion": "novel|partly-known|known", "corpus_queries": [...], "web_queries": [...], "web_hits": [{"url": "...", "note": "..."}], "notes": "..."}',
+    "literature_scout": '{"conclusion": "novel|partly-known|known", "corpus_queries": ["short keyword phrases, NOT shell commands"], "web_queries": ["generic mathematical search phrases"], "web_hits": [{"url": "...", "note": "..."}], "notes": "..."}',
     "lean_worker": '{"verdict": "FULL|PARTIAL|SPECIALISED|CONDITIONAL|NOT-DONE|REFUTED", "lean_file": "path", "theorems": ["main theorem names"], "notes": "how the Lean statement differs"}',
 }
 
