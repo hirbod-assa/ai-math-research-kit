@@ -1,0 +1,11 @@
+{
+  "note": "USD per million tokens; public list prices cached on 2026-11-03. EDIT to current prices before relying on the totals. cache_write_x is the multiple of the input price charged for a cache write (5-minute cache).",
+  "tiers": {
+    "haiku-5-5":  {"input": 0.10, "output": 0.50,  "cache_read": 0.01, "cache_write_x": 1.25},
+    "sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write_x": 1.25},
+    "sonnet-5":   {"input": 2.00, "output": 10.00, "cache_read": 0.20, "cache_write_x": 1.25},
+    "opus-5-5":   {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write_x": 1.25},
+    "fable-5-2":  {"input": 8.00, "output": 40.00, "cache_read": 0.20, "cache_write_x": 1.25},
+    "fable-5-1":  {"input": 10.00, "output": 50.00, "cache_read": 0.25, "cache_write_x": 1.25}
+  }
+}

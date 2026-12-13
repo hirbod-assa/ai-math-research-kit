@@ -1,0 +1,12 @@
+{
+  "name": "ai-math-research-kit",
+  "owner": { "name": "hirbod-assa" },
+  "description": "AI-assisted mathematical research kit",
+  "plugins": [
+    {
+      "name": "ai-math-research",
+      "source": "./",
+      "description": "Skill + MCP server for AI-assisted mathematical research (agents, juries, Lean 4 certification, cost accounting, paper scaffold)."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,enumitem,graphicx,xcolor,hyperref}
+\usepackage[most]{tcolorbox}
+\usepackage[numbers,sort&compress]{natbib}
+\newcommand{\NClaims}{\textbf{??}}\newcommand{\NFull}{\textbf{??}}   % replace by generated numbers (see manual_numbers.tex / numbers.tex)
+\InputIfFileExists{numbers.tex}{}{}
+\title{Industrialising mathematical research with AI agents: a case study in \textsc{<field>}}
+\author{<author> \\ <affiliation>}   % author and affiliation only; no source-author names anywhere in the body
+\date{}
+\begin{document}\maketitle
+\begin{abstract}\input{sections/abstract}\end{abstract}
+\input{sections/00_statements}
+\input{sections/01_intro}
+\input{sections/02_related}
+\input{sections/03_design}
+\input{sections/04_system}
+\input{sections/05_problems}
+\input{sections/06_results}
+\input{sections/07_errors}
+\input{sections/08_lessons}
+\input{sections/09_skills}
+\input{sections/10_cost}
+\input{sections/11_industry}
+\input{sections/12_limits}
+\bibliographystyle{unsrtnat}
+\nocite{placeholder2026}\bibliography{refs}
+\appendix
+\input{sections/A_supplement_and_rules}
+\IfFileExists{results_boxes.tex}{\section{Results: statements, context and significance}\label{sec:math}\input{results_boxes}}{}
+\end{document}
